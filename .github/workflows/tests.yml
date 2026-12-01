@@ -37,5 +37,5 @@ jobs:
         run: composer test
 
       - name: Check coding style
-      - if: matrix.php-version == '8.2'
+        if: matrix.php-version == '8.2'
         run: composer cs-check
