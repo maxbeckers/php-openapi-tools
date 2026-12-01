@@ -117,7 +117,7 @@ YAML);
             self::assertSame('after', $result->info->title);
             self::assertInstanceOf(\stdClass::class, $result->emptyObject);
             self::assertSame([], $result->emptyArray);
-            self::assertSame(null, $result->values[0]);
+            self::assertNull($result->values[0]);
             self::assertFalse($result->values[1]);
             self::assertSame('true', $result->values[2]);
             self::assertSame('2026-01-01', $result->values[3]);
