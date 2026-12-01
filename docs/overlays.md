@@ -1,19 +1,38 @@
 # Applying overlays
 
-The `overlay` command applies a **subset of Overlay 1.0.x, 1.1.x and 1.2.x** to one
-YAML or JSON document and writes a new JSON document:
+## Generating an overlay
 
 ```shell
-vendor/bin/openapi-tools overlay openapi.yaml openapi-overlaid.json --overlay first.yaml --overlay second.json
+vendor/bin/openapi-tools overlay:generate old.yaml new.yaml changes.yaml
 ```
 
+Both inputs can be YAML or JSON objects. The command writes a new YAML Overlay
+1.1 document and never overwrites an existing file. Applying it to the old
+document produces the new document's JSON data, ignoring object key order.
+The comparison is structural: references are not resolved, and YAML comments,
+formatting and source locations are not retained. Changed arrays and changes
+between scalar, object and array shapes use remove-and-add actions. Identical
+documents produce a no-op action. The overlay has no `extends` identity and
+should be applied to the same old document used to generate it.
+
+## Applying an overlay
+
+The `overlay` command applies a **subset of Overlay 1.0.x, 1.1.x and 1.2.x** to one
+YAML or JSON document and writes a new YAML or JSON document:
+
+```shell
+vendor/bin/openapi-tools overlay openapi.yaml openapi-overlaid.yaml --overlay first.yaml --overlay second.json
+```
+
+The output extension selects the format: `.json`, `.yaml` or `.yml`. YAML output
+represents the resulting data, not the original comments or formatting.
 Overlays and actions are applied in argument order. The output must not already
 exist and must be in the input document's directory. This keeps ordinary
 relative file references relative to the same directory; references are not
 resolved, rewritten, or bundled. A reference naming the original input file
 still names that file, not the output. Review relative URI, `$id`, `$self` and
 other document-identity semantics before using the output. Configure the
-generator to use the resulting JSON file separately.
+generator to use the resulting file separately.
 
 Targets and copy expressions are evaluated using the RFC 9535 mode of
 `softcreatr/jsonpath`, including filters, recursive descent, unions, slices,

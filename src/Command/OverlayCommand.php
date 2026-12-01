@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace MaxBeckers\OpenApiTools\Command;
 
-use MaxBeckers\OpenApiTools\Document\JsonDocumentReader;
+use MaxBeckers\OpenApiTools\Document\DocumentReader;
 use MaxBeckers\OpenApiTools\Document\LocalOverlayReference;
 use MaxBeckers\OpenApiTools\Document\OverlayApplier;
+use MaxBeckers\YamlParser\YamlDumper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -21,7 +22,7 @@ final class OverlayCommand extends Command
     protected function configure(): void
     {
         $this->addArgument('input', InputArgument::REQUIRED, 'OpenAPI document path');
-        $this->addArgument('output', InputArgument::REQUIRED, 'New JSON output path in the input directory');
+        $this->addArgument('output', InputArgument::REQUIRED, 'New JSON or YAML output path in the input directory');
         $this->addOption('overlay', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Overlay document path, in application order');
     }
 
@@ -35,14 +36,15 @@ final class OverlayCommand extends Command
             if ($root === false || !is_file($root) || $destinationDirectory === false || $destinationDirectory !== dirname($root)) {
                 throw new \InvalidArgumentException('Input must be a file and output must be in the same existing directory.');
             }
-            if (strtolower(pathinfo($outputPath, PATHINFO_EXTENSION)) !== 'json') {
-                throw new \InvalidArgumentException('Overlay output must use a .json extension.');
+            $extension = strtolower(pathinfo($outputPath, PATHINFO_EXTENSION));
+            if (!in_array($extension, ['json', 'yaml', 'yml'], true)) {
+                throw new \InvalidArgumentException('Overlay output must use a .json, .yaml or .yml extension.');
             }
             $overlays = $input->getOption('overlay');
             if (!is_array($overlays) || $overlays === []) {
                 throw new \InvalidArgumentException('Supply at least one --overlay.');
             }
-            $reader = new JsonDocumentReader();
+            $reader = new DocumentReader();
             $document = $reader->read($root);
             if (!$document instanceof \stdClass) {
                 throw new \InvalidArgumentException('Input must be an OpenAPI document object.');
@@ -70,7 +72,9 @@ final class OverlayCommand extends Command
                     throw new \InvalidArgumentException('Overlay ' . $path . ': ' . $exception->getMessage(), 0, $exception);
                 }
             }
-            $encoded = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+            $encoded = $extension === 'json'
+                ? json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n"
+                : (new YamlDumper())->dump($document);
             $stream = @fopen($outputPath, 'xb');
             if ($stream === false) {
                 throw new \RuntimeException('Unable to create output; it must not already exist: ' . $outputPath);

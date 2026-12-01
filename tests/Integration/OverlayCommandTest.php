@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxBeckers\OpenApiTools\Tests\Integration;
 
 use MaxBeckers\OpenApiTools\Command\OverlayCommand;
+use MaxBeckers\OpenApiTools\Document\DocumentReader;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -90,6 +91,60 @@ YAML);
         $data = json_decode((string) file_get_contents($output), false, 512, JSON_THROW_ON_ERROR);
         self::assertSame('Second', $data->info->title);
         self::assertSame('list', $data->paths->{'/pets'}->get->operationId);
+    }
+
+    public function testYamlAndJsonOutputsRoundTripWithTheSameData(): void
+    {
+        $input = $this->put('api.json', '{"info":{"version":"1.0","title":"before"},"emptyObject":{},"emptyArray":[],"values":[null,false,"true","2026-01-01",{"0":"zero"}]}');
+        $overlay = $this->put('changes.yaml', <<<'YAML'
+overlay: 1.1.0
+info: {title: Changes, version: "1"}
+actions:
+  - target: $.info.title
+    update: after
+YAML);
+        $reader = new DocumentReader();
+        $tester = new CommandTester(new OverlayCommand());
+        $results = [];
+        foreach (['json', 'yaml', 'yml', 'YAML'] as $index => $extension) {
+            $destination = $this->directory . DIRECTORY_SEPARATOR . 'result-' . $index . '.' . $extension;
+            self::assertSame(Command::SUCCESS, $tester->execute(['input' => $input, 'output' => $destination, '--overlay' => [$overlay]]), $tester->getDisplay());
+            $results[] = $reader->read($destination);
+            self::assertSame(Command::FAILURE, $tester->execute(['input' => $input, 'output' => $destination, '--overlay' => [$overlay]]));
+            self::assertStringContainsString('must not already exist', $tester->getDisplay());
+        }
+        foreach ($results as $result) {
+            self::assertSame('after', $result->info->title);
+            self::assertInstanceOf(\stdClass::class, $result->emptyObject);
+            self::assertSame([], $result->emptyArray);
+            self::assertSame(null, $result->values[0]);
+            self::assertFalse($result->values[1]);
+            self::assertSame('true', $result->values[2]);
+            self::assertSame('2026-01-01', $result->values[3]);
+            self::assertSame('zero', $result->values[4]->{'0'});
+        }
+    }
+
+    public function testUnsupportedOutputExtensionDoesNotCreateFile(): void
+    {
+        $input = $this->put('api.json', '{}');
+        $overlay = $this->put('changes.json', '{"overlay":"1.1.0","info":{"title":"x","version":"1"},"actions":[{"target":"$","update":{}}]}');
+        $destination = $this->directory . DIRECTORY_SEPARATOR . 'result.txt';
+        $tester = new CommandTester(new OverlayCommand());
+        self::assertSame(Command::FAILURE, $tester->execute(['input' => $input, 'output' => $destination, '--overlay' => [$overlay]]));
+        self::assertStringContainsString('.json, .yaml or .yml', $tester->getDisplay());
+        self::assertFileDoesNotExist($destination);
+    }
+
+    public function testYamlSerializationFailureDoesNotCreateOutput(): void
+    {
+        $input = $this->put('api.json', str_repeat('{"nested":', 130) . 'null' . str_repeat('}', 130));
+        $overlay = $this->put('changes.json', '{"overlay":"1.1.0","info":{"title":"x","version":"1"},"actions":[{"target":"$","update":{}}]}');
+        $destination = $this->directory . DIRECTORY_SEPARATOR . 'result.yaml';
+        $tester = new CommandTester(new OverlayCommand());
+        self::assertSame(Command::FAILURE, $tester->execute(['input' => $input, 'output' => $destination, '--overlay' => [$overlay]]));
+        self::assertStringContainsString('Maximum dumping depth', $tester->getDisplay());
+        self::assertFileDoesNotExist($destination);
     }
 
     public function testInvalidOverlayNeverWritesOutput(): void

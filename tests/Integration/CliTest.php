@@ -25,5 +25,6 @@ final class CliTest extends TestCase
         self::assertIsString($output);
         self::assertMatchesRegularExpression('/^bundle\s/m', $output);
         self::assertMatchesRegularExpression('/^overlay\s/m', $output);
+        self::assertMatchesRegularExpression('/^overlay:generate\s/m', $output);
     }
 }

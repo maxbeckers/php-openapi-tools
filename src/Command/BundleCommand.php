@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MaxBeckers\OpenApiTools\Command;
 
 use MaxBeckers\OpenApiTools\Document\DocumentBundler;
-use MaxBeckers\OpenApiTools\Document\JsonDocumentReader;
+use MaxBeckers\OpenApiTools\Document\DocumentReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -29,7 +29,7 @@ final class BundleCommand extends Command
             if (strtolower(pathinfo($destination, PATHINFO_EXTENSION)) !== 'json') {
                 throw new \InvalidArgumentException('Bundle output must use a .json extension.');
             }
-            $document = (new DocumentBundler(new JsonDocumentReader()))->bundle((string) $input->getArgument('input'));
+            $document = (new DocumentBundler(new DocumentReader()))->bundle((string) $input->getArgument('input'));
             $contents = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
             $stream = @fopen($destination, 'xb');
             if ($stream === false) {

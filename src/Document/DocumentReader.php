@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace MaxBeckers\OpenApiTools\Document;
 
 use MaxBeckers\YamlParser\Config\ParsingConfig;
+use MaxBeckers\YamlParser\Exception\YamlParserException;
 use MaxBeckers\YamlParser\Metadata\MetadataProvider;
 use MaxBeckers\YamlParser\YamlParser;
 
-final class JsonDocumentReader
+final class DocumentReader
 {
     public function read(string $path): mixed
     {
@@ -40,7 +41,7 @@ final class JsonDocumentReader
             $value = $this->convert($data, $parser->getMetadataProvider(), [], $path, $locations, $active);
 
             return [$value, $locations];
-        } catch (\JsonException | \MaxBeckers\YamlParser\Exception\YamlParserException $e) {
+        } catch (\JsonException | YamlParserException $e) {
             throw new \RuntimeException('Unable to parse document ' . $path . ': ' . $e->getMessage(), 0, $e);
         }
     }

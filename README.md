@@ -9,6 +9,7 @@ Standalone CLI tools and PHP APIs for transforming OpenAPI documents.
 ## Features
 
 - Apply supported subsets of OpenAPI Overlay 1.0, 1.1 and 1.2.
+- Generate an Overlay 1.1 YAML diff between two OpenAPI documents.
 - Bundle documents by resolving supported local references.
 - Record source locations for bundled content and map bundled pointers back to
   their original source locations.
@@ -27,16 +28,22 @@ composer require --dev maxbeckers/php-openapi-tools
 
 ## Quick Start
 
+Generate an overlay from an old and a new document:
+
+```shell
+vendor/bin/openapi-tools overlay:generate openapi-1.1.yaml openapi-1.2.yaml changes.yaml
+```
+
 Apply one or more overlays to an OpenAPI document:
 
 ```shell
-vendor/bin/openapi-tools overlay openapi.yaml overlaid.json --overlay overlay.yaml
+vendor/bin/openapi-tools overlay openapi.yaml overlaid.yaml --overlay overlay.yaml
 ```
 
 Bundle the resulting document, including reachable local reference targets:
 
 ```shell
-vendor/bin/openapi-tools bundle overlaid.json bundle.json
+vendor/bin/openapi-tools bundle overlaid.yaml bundle.json
 ```
 
 The current implementation supports subsets of Overlay 1.0, 1.1 and 1.2 with
@@ -52,8 +59,9 @@ supported by other tools.
 
 For library use, `MaxBeckers\OpenApiTools\Document\OverlayApplier` applies an
 overlay to a document object, and `DocumentBundler` bundles a file using
-`JsonDocumentReader`. `BundleSourceMap` maps bundled pointers to recorded
-original source locations.
+`DocumentReader`. `BundleSourceMap` maps bundled pointers to recorded
+original source locations. `OverlayGenerator::generate($old, $new)` creates an
+overlay object from two document objects.
 
 ## Development
 

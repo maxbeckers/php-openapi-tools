@@ -23,7 +23,7 @@ final class DocumentBundler
     private string $rootDirectory = '';
     private bool $openApi32 = false;
 
-    public function __construct(private readonly JsonDocumentReader $reader)
+    public function __construct(private readonly DocumentReader $reader)
     {
     }
 
